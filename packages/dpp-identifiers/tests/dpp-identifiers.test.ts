@@ -787,6 +787,7 @@ describe("resolveProductIdentifier", () => {
 
   it("lifts gs1 into a Gs1Identifier when identifier is absent", () => {
     const p = minPassport({
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- the deprecated gs1 read alias is what this test exercises
       gs1: { gtin: "05449000000996", serialNumber: "S1" },
     });
     const result = resolveProductIdentifier(p);
@@ -800,6 +801,7 @@ describe("resolveProductIdentifier", () => {
 
   it("preserves digitalLinkUri when lifting gs1", () => {
     const p = minPassport({
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- the deprecated gs1 read alias is what this test exercises
       gs1: {
         gtin: "05449000000996",
         serialNumber: "S1",
@@ -821,6 +823,7 @@ describe("resolveProductIdentifier", () => {
     };
     const p = minPassport({
       identifier: id,
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- the deprecated gs1 read alias is what this test exercises
       gs1: { gtin: "05449000000996", serialNumber: "OLD" },
     });
     const result = resolveProductIdentifier(p);
