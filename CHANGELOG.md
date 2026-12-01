@@ -5,6 +5,21 @@ marked **BREAKING** and require a major or minor bump as appropriate.
 
 ---
 
+## 0.23.2 — 2026-12-01
+
+No API change. Battery identifier texts now state Battery Regulation Art. 77(3) as it
+reads: ISO/IEC 15459-1 to -6 "or their equivalent". Before, they said the article
+"requires" ISO/IEC 15459. The `gs1`/`iso15459`-only restriction for batteries is
+unchanged: it is the safe reading while it is not settled whether DID, DOI or IEC 61406
+count as equivalent.
+
+- `@tracepass/dpp-identifiers`: the battery refusal message for a `did`, `doi` or
+  `iec61406` identifier.
+- `@tracepass/dpp-validate`: the BAT-1 `fix` text.
+- `@tracepass/dpp-types`: the identifier type docs.
+
+---
+
 ## 0.23.0 — 2026-11-14
 
 ### `@tracepass/dpp-validate`
