@@ -27,6 +27,7 @@ import type { LocalizedString, Passport, Template } from "@tracepass/dpp-types";
 import { isEuEeaCountry } from "./eu-countries.js";
 import { fieldAt, optionalFieldValue } from "./vendor/field-emptiness.js";
 import {
+  ANNEX_XIII_4D_ALTERNATIVES,
   ANNEX_XIII_4D_KEYS,
   BATTERY_FIELD_GATES,
   categoryFieldApplicability,
@@ -308,6 +309,10 @@ const BAT_INSERVICE: ConditionalRule = {
 
     const findings: ComplianceFinding[] = [];
     for (const key of ANNEX_XIII_4D_KEYS) {
+      // One datum, several forms: any filled member satisfies the group, and an
+      // empty group is named once, by its first key.
+      const group = ANNEX_XIII_4D_ALTERNATIVES.find((g) => g.includes(key));
+      if (group && (group[0] !== key || group.some((k) => hasValue(passport, k)))) continue;
       if (!hasValue(passport, key)) {
         const label = fieldLabel(key, template);
         findings.push({

@@ -265,19 +265,33 @@ export const BATTERY_RECYCLED_CONTENT_EARLIEST = "2028-08-18";
 /**
  * Annex XIII 4(d) use data: the fields the in-service gate below and the
  * BAT-INSERVICE rule (rules.ts) both act on. One list, so the two cannot drift.
- * Five, not every field citing 4(d): 4(d) names cycles, negative events
- * (accidents among them) and "periodically recorded" operating conditions and
- * state of charge. `temperatureInformation` is a single design/operating figure,
- * not a periodic record, and `accidentsInformationUrl` is a link form of the
- * accidents `negativeEvents` already holds.
+ * Not every field citing 4(d): 4(d) names cycles, negative events (accidents
+ * among them) and "periodically recorded" operating conditions and state of
+ * charge. `temperatureInformation` is a single design/operating figure, not a
+ * periodic record, and `accidentsInformationUrl` is a link form of the accidents
+ * `negativeEvents` already holds. Two keys record the same datum in different
+ * forms: see `ANNEX_XIII_4D_ALTERNATIVES`.
  */
 export const ANNEX_XIII_4D_KEYS = [
   "numberOfFullEquivalentChargingCycles",
   "numberOfChargingEvents",
   "negativeEvents",
   "temperatureConditionsHistorical",
+  "stateOfChargeHistogram",
+  "numberOfDischargingCycles",
   "currentStateOfCharge",
 ] as const;
+
+/**
+ * Groups of `ANNEX_XIII_4D_KEYS` that record ONE 4(d) datum in different forms:
+ * any filled member satisfies the group. 4(d) asks for "the number of charging
+ * and discharging cycles"; a plain count and a full-equivalent count both give
+ * it, so a battery holding either is not short of the other. The first key is
+ * the one named when the whole group is empty.
+ */
+export const ANNEX_XIII_4D_ALTERNATIVES: ReadonlyArray<readonly string[]> = [
+  ["numberOfDischargingCycles", "numberOfFullEquivalentChargingCycles"],
+];
 
 export const BATTERY_FIELD_GATES: FieldGate[] = [
   {

@@ -74,7 +74,7 @@
     {
       "open": "packages/dpp-validate/src/vendor/battery-applicability.ts",
       "platform": "src/lib/compliance/battery-applicability.ts",
-      "platformHash": "592709f5bb0d0551"
+      "platformHash": "07315fc47a4dea8f"
     },
     {
       "open": "packages/dpp-identifiers/src/uri.ts",

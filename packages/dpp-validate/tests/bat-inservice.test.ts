@@ -39,12 +39,17 @@ function makeTemplate(): Template {
       { key: "numberOfChargingEvents", label: { en: "Charging Events" } },
       { key: "negativeEvents", label: { en: "Negative Events" } },
       { key: "temperatureConditionsHistorical", label: { en: "Temperature History" } },
+      { key: "stateOfChargeHistogram", label: { en: "State of Charge History" } },
+      { key: "numberOfDischargingCycles", label: { en: "Charging and Discharging Cycles" } },
       { key: "currentStateOfCharge", label: { en: "State of Charge" } },
     ] as unknown as TemplateField[],
   } as unknown as Template;
 }
 
 const BAT_INSERVICE = ruleById("battery", "BAT-INSERVICE");
+
+/** Findings for an all-empty in-service battery: seven 4(d) keys, the two cycle counts named once. */
+const EXPECTED_EMPTY = 6;
 
 // ── Registration ──────────────────────────────────────────────────────────
 
@@ -81,10 +86,10 @@ describe("BAT-INSERVICE — pre-service: no findings", () => {
 // ── In-service via dynamicDataAsOf ────────────────────────────────────────
 
 describe("BAT-INSERVICE — in-service via dynamicDataAsOf", () => {
-  it("warns on all 5 empty 4(d) fields for EV", () => {
+  it("warns on every empty 4(d) datum for EV", () => {
     const passport = makePassport("EV", { dynamicDataAsOf: new Date() });
     const findings = BAT_INSERVICE.run(passport, makeTemplate());
-    expect(findings.length).toBe(5);
+    expect(findings.length).toBe(EXPECTED_EMPTY);
     findings.forEach((f) => {
       expect(f.severity).toBe("warning");
       expect(f.ruleId).toBe("BAT-INSERVICE");
@@ -95,13 +100,13 @@ describe("BAT-INSERVICE — in-service via dynamicDataAsOf", () => {
   it("warns for LMT", () => {
     const passport = makePassport("LMT", { dynamicDataAsOf: new Date() });
     const findings = BAT_INSERVICE.run(passport, makeTemplate());
-    expect(findings.length).toBe(5);
+    expect(findings.length).toBe(EXPECTED_EMPTY);
   });
 
   it("warns for industrial_gt_2kwh", () => {
     const passport = makePassport("industrial_gt_2kwh", { dynamicDataAsOf: new Date() });
     const findings = BAT_INSERVICE.run(passport, makeTemplate());
-    expect(findings.length).toBe(5);
+    expect(findings.length).toBe(EXPECTED_EMPTY);
   });
 
   it("no finding for a 4(d) field that is already filled", () => {
@@ -113,10 +118,29 @@ describe("BAT-INSERVICE — in-service via dynamicDataAsOf", () => {
         numberOfFullEquivalentChargingCycles: field(300),
         negativeEvents: field([]),
         temperatureConditionsHistorical: field([]),
+        stateOfChargeHistogram: field([]),
         currentStateOfCharge: field(85),
       },
     });
     expect(BAT_INSERVICE.run(passport, makeTemplate())).toHaveLength(0);
+  });
+
+  it("the plain cycle count alone satisfies the cycle-count group", () => {
+    const passport = makePassport("EV", {
+      dynamicDataAsOf: new Date(),
+      fields: { batteryCategory: field("EV"), numberOfDischargingCycles: field(874) },
+    });
+    const targets = BAT_INSERVICE.run(passport, makeTemplate()).map((f) => f.target);
+    expect(targets).not.toContain("numberOfDischargingCycles");
+    expect(targets).not.toContain("numberOfFullEquivalentChargingCycles");
+    expect(targets).toHaveLength(EXPECTED_EMPTY - 1);
+  });
+
+  it("an empty cycle-count group is named once, by the plain count", () => {
+    const passport = makePassport("EV", { dynamicDataAsOf: new Date() });
+    const targets = BAT_INSERVICE.run(passport, makeTemplate()).map((f) => f.target);
+    expect(targets.filter((t) => t === "numberOfDischargingCycles")).toHaveLength(1);
+    expect(targets).not.toContain("numberOfFullEquivalentChargingCycles");
   });
 });
 
@@ -131,7 +155,7 @@ describe("BAT-INSERVICE — in-service via dateOfServiceEntry", () => {
       },
     });
     const findings = BAT_INSERVICE.run(passport, makeTemplate());
-    expect(findings.length).toBe(5);
+    expect(findings.length).toBe(EXPECTED_EMPTY);
     findings.forEach((f) => {
       expect(f.severity).toBe("warning");
     });
