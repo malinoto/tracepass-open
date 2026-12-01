@@ -48,7 +48,7 @@ validateProductIdentifier(iso15459).ok;  // true
 validateProductIdentifier(
   { scheme: "did", did: "did:web:example.com", method: "web" },
   { category: "battery" },
-).ok;  // false — Battery Regulation Art. 77(3) requires ISO/IEC 15459
+).ok;  // false — only 15459-based schemes, the safe reading of Art. 77(3)
 ```
 
 ### Supported schemes (EN 18219)
@@ -61,8 +61,9 @@ validateProductIdentifier(
 | `did`       | scheme 3 | W3C DID Core syntax only; no method allow-list |
 | `doi`       | scheme 5 | `10.<registrant>/<suffix>`; accepts `doi:` / `https://doi.org/` prefixes. `granularity` (`model` \| `batch` \| `item`) is required: clause 5.6.2(b) |
 
-**Battery passports** accept only `gs1` and `iso15459`: Battery Regulation Art. 77(3)
-requires ISO/IEC 15459 until a delegated act replaces it with EN 18219.
+**Battery passports** accept only `gs1` and `iso15459`. Battery Regulation Art. 77(3)
+names ISO/IEC 15459 "or their equivalent", and whether another scheme is equivalent is not
+settled; a delegated act is to replace the reference with EN 18219.
 
 **LEI is not a product identifier.** EN 18219 clause 5.1 names schemes 1–5 for
 products; LEI does not appear. Pass LEI as an *operator* identifier instead:

@@ -5,6 +5,15 @@ marked **BREAKING** and require a major or minor bump as appropriate.
 
 ---
 
+## 0.23.3 — 2026-12-01
+
+No code change. The `dpp-identifiers` and `dpp-validate` READMEs state Art. 77(3) as it
+reads ("ISO/IEC 15459 or their equivalent"), matching the 0.23.2 texts. Dev
+dependencies updated for two advisories (minimatch, cross-spawn); nothing published
+carried them.
+
+---
+
 ## 0.23.2 — 2026-12-01
 
 No API change. Battery identifier texts now state Battery Regulation Art. 77(3) as it

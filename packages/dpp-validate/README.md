@@ -123,15 +123,18 @@ product may be placed on the market*. Delegated acts are still landing. Verify a
 ## Battery identifier requirement (BAT-1)
 
 The battery passport must carry a unique product identifier. Battery Regulation Art. 77(3)
-requires ISO/IEC 15459 until a delegated act replaces it with EN 18219. A GS1 Digital Link
-URI satisfies that requirement because GS1 is an ISO/IEC 15459 issuing agency. The BAT-1
+names ISO/IEC 15459 "or their equivalent" until a delegated act replaces the reference with
+EN 18219. Whether a self-issued scheme counts as equivalent is not settled, so BAT-1 points at
+a 15459 identifier, the safe choice. A GS1 Digital Link URI satisfies it because GS1 is an
+ISO/IEC 15459 issuing agency. The BAT-1
 fix text in findings explains this:
 
 ```jsonc
 {
   "fix": "Provide identifier — an ISO/IEC 15459 unique identifier, e.g. a GS1 Digital Link URI
-          (Battery Regulation Art. 77(3) requires ISO/IEC 15459 until a delegated act replaces
-          it with EN 18219)."
+          (Battery Regulation Art. 77(3) names ISO/IEC 15459 or an equivalent; a 15459
+          identifier is the safe choice until a delegated act replaces the reference with
+          EN 18219)."
 }
 ```
 
