@@ -5,6 +5,13 @@ marked **BREAKING** and require a major or minor bump as appropriate.
 
 ---
 
+## 0.23.4 — 2026-12-01
+
+No code change. The last `dpp-identifiers` README comment that called ISO/IEC 15459
+"required" for batteries now says it is one of the two accepted schemes.
+
+---
+
 ## 0.23.3 — 2026-12-01
 
 No code change. The `dpp-identifiers` and `dpp-validate` READMEs state Art. 77(3) as it

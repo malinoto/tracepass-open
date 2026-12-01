@@ -35,7 +35,7 @@ const gs1: ProductIdentifier = {
 const r = validateProductIdentifier(gs1);
 // r.ok === true; r.value.gtin === "05449000000996"
 
-// ISO/IEC 15459 — required for battery passports (Art. 77(3))
+// ISO/IEC 15459 — one of the two schemes accepted for battery passports (Art. 77(3))
 const iso15459: ProductIdentifier = {
   scheme: "iso15459",
   issuingAgencyCode: "MH",   // starts with a letter (GS1 holds the digit range)
