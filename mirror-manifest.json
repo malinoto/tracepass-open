@@ -89,7 +89,7 @@
     {
       "open": "packages/dpp-identifiers/src/product.ts",
       "platform": "src/lib/identifiers/product.ts",
-      "platformHash": "99ad5b232aac5268"
+      "platformHash": "25a1304ac375971c"
     },
     {
       "open": "packages/dpp-identifiers/src/operator.ts",

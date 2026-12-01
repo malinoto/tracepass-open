@@ -17,8 +17,9 @@
  * ISO/IEC 646 characters (printable ASCII, codepoints 0x20–0x7E only).
  *
  * Category restriction: `category: "battery"` allows only gs1 and iso15459
- * (Battery Regulation Art. 77(3) requires ISO/IEC 15459 until a delegated
- * act replaces it with EN 18219).
+ * (Battery Regulation Art. 77(3) names ISO/IEC 15459 "or their equivalent";
+ * whether a self-issued scheme is equivalent is not settled, so only 15459-based
+ * schemes are accepted until a delegated act replaces the reference with EN 18219).
  */
 
 import type {
@@ -38,7 +39,8 @@ export type ValidationResult<T> = { ok: true; value: T } | { ok: false; errors: 
 export interface ValidateProductOptions {
   /**
    * DPP category. Pass `"battery"` to restrict to ISO/IEC 15459-based schemes
-   * (gs1 and iso15459), which Battery Regulation Art. 77(3) requires.
+   * (gs1 and iso15459), the safe reading of Battery Regulation Art. 77(3)
+   * ("ISO/IEC 15459 or their equivalent").
    */
   category?: string;
 }
@@ -355,8 +357,10 @@ export function validateProductIdentifier(
       ok: false,
       errors: [
         `scheme '${id.scheme}' is not permitted for battery passports — ` +
-          "Battery Regulation Art. 77(3) requires an ISO/IEC 15459 identifier " +
-          "(gs1 or iso15459); DID, DOI and IEC 61406 are not ISO/IEC 15459 identifiers.",
+          "Battery Regulation Art. 77(3) names ISO/IEC 15459 or an equivalent standard, " +
+          "and only ISO/IEC 15459-based identifiers (gs1 or iso15459) are accepted " +
+          "until it is settled whether other schemes are equivalent; DID, DOI and " +
+          "IEC 61406 are not ISO/IEC 15459 identifiers.",
       ],
     };
   }

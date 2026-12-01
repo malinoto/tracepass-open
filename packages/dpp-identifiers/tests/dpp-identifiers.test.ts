@@ -319,7 +319,12 @@ describe("validateProductIdentifier — battery category", () => {
     const id: ProductIdentifier = { scheme: "did", did: "did:web:example.com", method: "web" };
     const r = validateProductIdentifier(id, { category: "battery" });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors[0]).toMatch(/Art\. 77\(3\)/);
+    if (!r.ok) {
+      expect(r.errors[0]).toMatch(/Art\. 77\(3\)/);
+      // Art. 77(3) reads "15459 … or their equivalent": never a flat requirement.
+      expect(r.errors[0]).toContain("or an equivalent");
+      expect(r.errors[0]).not.toMatch(/requires an? ISO\/IEC 15459/);
+    }
   });
 
   it("rejects doi for battery", () => {
