@@ -474,8 +474,9 @@ export interface Gs1Identifier {
  * ISO/IEC 15459 product identifier — EN 18219 scheme 1, non-GS1 issuing agency.
  * The issuingAgencyCode is a code registered under ISO/IEC 15459-2.
  *
- * Battery Regulation Art. 77(3) requires ISO/IEC 15459, so battery passports
- * may only carry `gs1` or `iso15459` product identifiers.
+ * Battery Regulation Art. 77(3) names ISO/IEC 15459 "or their equivalent", and
+ * equivalence of other schemes is not settled, so battery passports may only
+ * carry `gs1` or `iso15459` product identifiers.
  */
 export interface Iso15459Identifier {
   scheme: "iso15459";
@@ -540,8 +541,9 @@ export interface DoiIdentifier {
  * and product groups") is not yet modelled — clause 5.4.2 onward is unread.
  *
  * **Battery passports** accept only `gs1` and `iso15459`; Battery Regulation
- * Art. 77(3) requires ISO/IEC 15459 until a delegated act replaces it with
- * EN 18219.
+ * Art. 77(3) names ISO/IEC 15459 "or their equivalent", and whether another
+ * scheme is equivalent is not settled until a delegated act replaces the
+ * reference with EN 18219.
  */
 export type ProductIdentifier =
   Gs1Identifier | Iso15459Identifier | Iec61406Identifier | DidIdentifier | DoiIdentifier;

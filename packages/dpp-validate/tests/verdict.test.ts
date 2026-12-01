@@ -294,12 +294,13 @@ describe("evaluateCompliance — BAT-1 battery passport scope", () => {
   });
 
   // Guards the BAT-1 fix text: it must cite ISO/IEC 15459 (Battery Regulation
-  // Art. 77(3) requires it until a delegated act replaces it with EN 18219), and
-  // must name GS1 only as an *example*, not as the sole required scheme. The
-  // previous text said "(GS1 Digital Link)" without "e.g." — asserting a
-  // constraint BAT-1 never verified and EN 18219 does not impose. Batteries are
-  // a special case: Art. 77(3) does constrain the scheme (to 15459), so the fix
-  // text is intentionally specific about 15459 while keeping GS1 as an example.
+  // Art. 77(3) names it "or their equivalent" until a delegated act replaces it
+  // with EN 18219), and must name GS1 only as an *example*, not as the sole
+  // required scheme. The previous text said "(GS1 Digital Link)" without "e.g." —
+  // asserting a constraint BAT-1 never verified and EN 18219 does not impose.
+  // Batteries are a special case: Art. 77(3) names a scheme (15459, or an
+  // equivalent whose scope is unsettled), so the fix text points at 15459 as the
+  // safe choice while keeping GS1 as an example and the "or an equivalent".
   //
   // The non-battery cross-cutting rule (CC-1) and other rules must still not name
   // schemes they don't verify.
@@ -313,6 +314,9 @@ describe("evaluateCompliance — BAT-1 battery passport scope", () => {
     // Must cite the legal basis for the scheme restriction.
     expect(bat1?.fix).toMatch(/ISO\/IEC 15459/);
     expect(bat1?.fix).toMatch(/Art\. 77\(3\)/);
+    // Art. 77(3) reads "15459 … or their equivalent": never a flat requirement.
+    expect(bat1?.fix).toMatch(/or an equivalent/);
+    expect(bat1?.fix).not.toMatch(/requires ISO\/IEC 15459/);
     // GS1 must appear only as an example (preceded by "e.g.").
     if (bat1?.fix?.includes("GS1")) {
       expect(bat1.fix).toMatch(/e\.g\.\s+a GS1/i);

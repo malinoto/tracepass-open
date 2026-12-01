@@ -209,11 +209,11 @@ const BAT1: ConditionalRule = {
           why: mandatory
             ? `This is an in-scope battery (${cat}); a battery passport with its unique identifier is mandatory.`
             : `This is an in-scope battery (${cat}); the battery passport becomes mandatory on 18 February 2027 (Art. 77(1)), and its unique identifier is not set yet.`,
-          // Battery Regulation Art. 77(3) requires ISO/IEC 15459; a GS1 Digital
-          // Link URI is one conformant form. DID, DOI and IEC 61406 are not
-          // 15459 identifiers, so they are not valid here until a delegated act
-          // replaces Art. 77(3)'s 15459 reference with EN 18219.
-          fix: `Provide ${key} — an ISO/IEC 15459 unique identifier, e.g. a GS1 Digital Link URI (Battery Regulation Art. 77(3) requires ISO/IEC 15459 until a delegated act replaces it with EN 18219).`,
+          // Battery Regulation Art. 77(3) names ISO/IEC 15459 "or their
+          // equivalent"; a GS1 Digital Link URI is one conformant form. DID, DOI
+          // and IEC 61406 are not 15459 identifiers and their equivalence is not
+          // settled, so the fix points at a 15459 identifier, the safe choice.
+          fix: `Provide ${key} — an ISO/IEC 15459 unique identifier, e.g. a GS1 Digital Link URI (Battery Regulation Art. 77(3) names ISO/IEC 15459 or an equivalent; a 15459 identifier is the safe choice until a delegated act replaces the reference with EN 18219).`,
         });
       }
     }
