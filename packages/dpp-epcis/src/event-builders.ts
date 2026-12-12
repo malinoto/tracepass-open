@@ -32,7 +32,7 @@ import {
   CBV_BIZSTEP_URI,
   CBV_SOURCE_DEST_TYPE_URI,
 } from "./cbv.js";
-import { locationRef, buildEventId, partyUri } from "./identifiers.js";
+import { locationRef, buildEventId, buildTransformationId, partyUri } from "./identifiers.js";
 
 /** EPCIS `eventTimeZoneOffset` for our UTC-stored timestamps. */
 const UTC_OFFSET = "+00:00";
@@ -87,7 +87,7 @@ export function toEventTime(value: string | Date | undefined | null): string | n
  * become the output product. We rarely hold the input EPCs from
  * supplier data, so `inputEPCList` is usually empty and the event
  * carries only the `outputEPCList` (the product) — still a valid
- * TransformationEvent under EPCIS 2.0.
+ * TransformationEvent under EPCIS 2.0 because it carries a `transformationID`.
  *
  * Returns null when the entry has no usable timestamp (an EPCIS event
  * without `eventTime` is invalid).
@@ -117,6 +117,9 @@ export function buildTransformationEvent(
     eventTime,
     eventTimeZoneOffset: UTC_OFFSET,
     outputEPCList: [productEpc],
+    // EPCIS 2.0 needs input and output lists or a transformationID. We hold only
+    // the output, so the ID is what makes the event valid.
+    transformationID: buildTransformationId(passportId, `sce-${String(index)}`),
     bizStep,
   };
 

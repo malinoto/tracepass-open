@@ -5,6 +5,27 @@ marked **BREAKING** and require a major or minor bump as appropriate.
 
 ---
 
+## Unreleased
+
+`@tracepass/dpp-epcis`: the events it builds now pass GS1's own EPCIS 2.0 checks.
+
+- **BREAKING for anyone who stored or compared the old IDs.** `buildEventId` returned
+  `urn:tracepass:epcis:<passport>:<part>`, which CBV 2.0 §8.9 does not allow (an event ID
+  is a `urn:uuid:` or an `ni:///` URI; GS1's SHACL shapes refuse any other scheme). It now
+  returns `urn:uuid:` plus a name-based UUID (v5) of `<passportId>:<part>` in a fixed
+  namespace (`EPCIS_ID_NAMESPACE`, exported). IDs stay deterministic, so re-exporting a
+  passport still yields the same IDs, but they are different from the old ones.
+- `buildTransformationEvent` adds a `transformationID` (`buildTransformationId`, exported):
+  an event with only an `outputEPCList` fails GS1's JSON Schema and SHACL without one.
+- `validateEpcisDocument` no longer refuses an event "that references no objects" where
+  GS1's JSON Schema allows it: quantity-only events (`quantityList`, `childQuantityList`,
+  `inputQuantityList`, `outputQuantityList`), an ObjectEvent with an empty `epcList`, a
+  sensor-only ObjectEvent with a `readPoint`, and a `DELETE` aggregation, transaction or
+  association. It never became stricter. `validateEpcisEvent` (new) validates one event
+  with issue paths rooted where you choose.
+
+---
+
 ## 0.23.4 — 2026-12-01
 
 No code change. The last `dpp-identifiers` README comment that called ISO/IEC 15459

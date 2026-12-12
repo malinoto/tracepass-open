@@ -21,6 +21,7 @@
  */
 
 import { validateGln } from "@tracepass/gs1-utils";
+import { uuidV5 } from "./uuid.js";
 
 /**
  * GS1 canonical resolver host. Location URIs are minted against
@@ -103,19 +104,44 @@ export function partyUri(gln: string | undefined | null): string | null {
 }
 
 /**
+ * The namespace of every ID TracePass mints for EPCIS events: the name-based
+ * UUID (v5) of the DNS name `epcis.tracepass.eu` in the RFC 9562 DNS namespace.
+ * It is fixed forever. Changing it changes every event ID and transformation ID
+ * ever exported, so integrators that dedupe on them would see all events as new.
+ */
+export const EPCIS_ID_NAMESPACE = "c6b8cb97-c856-584a-84be-83bb6573c63a";
+
+/**
  * Build an EPCIS `eventID` URI for one of our exported events. EPCIS
  * 2.0 events carry an optional stable `eventID`; making it stable and
  * deterministic means re-exporting the same passport produces the
  * same event IDs (idempotent consumers can dedupe).
  *
- * Shape: a TracePass URN namespacing the passport id + an event-local
- * discriminator (the source collection + its row id, or a synthetic
- * index for inline supplyChainEvents which have no own id).
+ * Shape: `urn:uuid:` plus a name-based UUID (v5) over
+ * `<passportId>:<discriminator>` in {@link EPCIS_ID_NAMESPACE}. CBV 2.0 §8.9
+ * allows only a `urn:uuid:` or an `ni:///` URI as an event ID; GS1's SHACL
+ * shapes refuse anything else. The discriminator is the source collection plus
+ * its row id, or a synthetic index for inline supplyChainEvents.
  * @param passportId - the passport id
  * @param discriminator - a value that tells this event apart within the passport
- * @returns the TracePass event id URN
+ * @returns the `urn:uuid:` event ID
  */
 export function buildEventId(passportId: string, discriminator: string): string {
   const safe = discriminator.replace(/[^a-zA-Z0-9._-]/g, "-");
-  return `urn:tracepass:epcis:${passportId}:${safe}`;
+  return `urn:uuid:${uuidV5(EPCIS_ID_NAMESPACE, `${passportId}:${safe}`)}`;
+}
+
+/**
+ * Build the `transformationID` of a TransformationEvent: the same v5 scheme as
+ * {@link buildEventId} over `<passportId>:transformation:<discriminator>`. EPCIS
+ * 2.0 requires a TransformationEvent to carry an input list, an output list, or
+ * a `transformationID`; ours knows only its output, so the ID ties the event to
+ * its transformation (steps of one passport never share one).
+ * @param passportId - the passport id
+ * @param discriminator - a value that tells this transformation apart within the passport
+ * @returns the `urn:uuid:` transformation ID
+ */
+export function buildTransformationId(passportId: string, discriminator: string): string {
+  const safe = discriminator.replace(/[^a-zA-Z0-9._-]/g, "-");
+  return `urn:uuid:${uuidV5(EPCIS_ID_NAMESPACE, `${passportId}:transformation:${safe}`)}`;
 }

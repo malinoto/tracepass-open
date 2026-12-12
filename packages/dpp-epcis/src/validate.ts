@@ -187,6 +187,59 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+const nonEmptyArray = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
+
+/**
+ * Whether an event says anything about objects, in the ways GS1's EPCIS 2.0
+ * JSON Schema allows. Besides a non-empty list of EPCs, the schema accepts:
+ *   - a quantity-only event: `quantityList` (Object, Transaction),
+ *     `childQuantityList` (Aggregation, Association), `inputQuantityList` /
+ *     `outputQuantityList` (Transformation);
+ *   - an ObjectEvent or TransactionEvent whose `epcList` is present but empty
+ *     (the schema requires the key, `minItems: 0`), which is how a sensor
+ *     report with no tagged object is sent;
+ *   - an ObjectEvent with a non-empty `sensorElementList` and a `readPoint`;
+ *   - an Aggregation, Transaction or Association event with `action: "DELETE"`.
+ * This stays a sanity check, not the whole schema: it never rejects what the
+ * schema accepts, and keeps accepting the shapes it always accepted.
+ * @param event - the event to check
+ * @param type - the event's `type`, or "" when it has none
+ * @returns true when the event says anything about objects
+ */
+function referencesObjects(event: Record<string, unknown>, type: string): boolean {
+  if (
+    nonEmptyArray(event.epcList) ||
+    nonEmptyArray(event.outputEPCList) ||
+    nonEmptyArray(event.inputEPCList) ||
+    nonEmptyArray(event.childEPCs) ||
+    typeof event.parentID === "string"
+  ) {
+    return true;
+  }
+  if (
+    nonEmptyArray(event.quantityList) ||
+    nonEmptyArray(event.childQuantityList) ||
+    nonEmptyArray(event.inputQuantityList) ||
+    nonEmptyArray(event.outputQuantityList)
+  ) {
+    return true;
+  }
+  if ((type === "ObjectEvent" || type === "TransactionEvent") && Array.isArray(event.epcList)) {
+    return true;
+  }
+  if (
+    type === "ObjectEvent" &&
+    nonEmptyArray(event.sensorElementList) &&
+    isObject(event.readPoint)
+  ) {
+    return true;
+  }
+  return (
+    (type === "AggregationEvent" || type === "TransactionEvent" || type === "AssociationEvent") &&
+    event.action === "DELETE"
+  );
+}
+
 /**
  * Validate one EPCIS event object. Pushes issues onto `issues` with
  * paths rooted at `basePath`.
@@ -222,24 +275,12 @@ function validateEvent(event: unknown, basePath: string, issues: EpcisValidation
     });
   }
 
-  // An event must be about at least one object. The object-bearing
-  // key depends on the event type:
-  //   - ObjectEvent / TransactionEvent → `epcList`
-  //   - TransformationEvent           → `inputEPCList` / `outputEPCList`
-  //   - AggregationEvent              → `childEPCs` (+ a `parentID`)
-  // Omitting `childEPCs` here would reject every valid AggregationEvent.
-  const nonEmptyArray = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
-  const hasObjects =
-    nonEmptyArray(event.epcList) ||
-    nonEmptyArray(event.outputEPCList) ||
-    nonEmptyArray(event.inputEPCList) ||
-    nonEmptyArray(event.childEPCs) ||
-    typeof event.parentID === "string";
-  if (!hasObjects) {
+  if (!referencesObjects(event, typeof type === "string" ? type : "")) {
     issues.push({
       path: basePath,
       message:
-        "event references no objects (no epcList / outputEPCList / inputEPCList / childEPCs / parentID)",
+        "event references no objects (no epcList / quantityList / outputEPCList / inputEPCList / " +
+        "childEPCs / childQuantityList / parentID, and no sensorElementList with a readPoint)",
     });
   }
 
@@ -274,6 +315,19 @@ function validateEvent(event: unknown, basePath: string, issues: EpcisValidation
         "OpenEPCIS will reject it.",
     });
   }
+}
+
+/**
+ * Validate one event on its own, with issue paths rooted at `basePath`
+ * (for example `eventList[3]`), so a capture can name the event that failed.
+ * @param event - the event to check
+ * @param basePath - the JSON path of the event, prefixed to every issue
+ * @returns the issues found, empty when the event is sound
+ */
+export function validateEpcisEvent(event: unknown, basePath: string): EpcisValidationIssue[] {
+  const issues: EpcisValidationIssue[] = [];
+  validateEvent(event, basePath, issues);
+  return issues;
 }
 
 /**

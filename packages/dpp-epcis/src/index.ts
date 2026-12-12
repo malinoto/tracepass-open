@@ -29,9 +29,17 @@ export {
 } from "./cbv.js";
 export type { BizStepMapping } from "./cbv.js";
 
-export { validateEpcisDocument } from "./validate.js";
+export { validateEpcisDocument, validateEpcisEvent } from "./validate.js";
 export type { EpcisValidationIssue, EpcisValidationResult } from "./validate.js";
 
-export { passportEpc, locationUri, locationRef, partyUri, buildEventId } from "./identifiers.js";
+export {
+  passportEpc,
+  locationUri,
+  locationRef,
+  partyUri,
+  buildEventId,
+  buildTransformationId,
+  EPCIS_ID_NAMESPACE,
+} from "./identifiers.js";
 
 export { EPCIS_CONTEXT_URL, TRACEPASS_VOC_BASE, EPCIS_JSONLD_CONTEXT } from "./context.js";

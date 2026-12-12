@@ -1,8 +1,12 @@
+import { createHash } from "node:crypto";
 import { describe, it, expect } from "vitest";
 import type { SupplierReportedEvent, SupplyChainEventInput } from "../src/index.js";
 import {
   buildCommissioningEvent,
   buildEventId,
+  buildTransformationId,
+  EPCIS_ID_NAMESPACE,
+  validateEpcisEvent,
   buildSupplierObjectEvent,
   buildTransformationEvent,
   mapEventTypeToBizStep,
@@ -25,15 +29,81 @@ function epcisDocument(events: unknown[]): Record<string, unknown> {
   };
 }
 
+/**
+ * The name-based UUID (v5) of a name in a namespace, computed with `node:crypto`
+ * as an oracle independent of the package's own SHA-1.
+ * @param namespace - the namespace UUID
+ * @param name - the name to hash
+ * @returns the lower-case UUID
+ */
+function v5(namespace: string, name: string): string {
+  const d = createHash("sha1")
+    .update(Buffer.concat([Buffer.from(namespace.replace(/-/g, ""), "hex"), Buffer.from(name)]))
+    .digest()
+    .subarray(0, 16);
+  d[6] = ((d[6] ?? 0) & 0x0f) | 0x50;
+  d[8] = ((d[8] ?? 0) & 0x3f) | 0x80;
+  const h = d.toString("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 describe("event ids", () => {
-  it("builds a stable urn from passport id + discriminator", () => {
-    expect(buildEventId("p-123", "commissioning")).toBe("urn:tracepass:epcis:p-123:commissioning");
+  it("is a urn:uuid: v5 UUID, the only form besides ni:/// that CBV 8.9 allows", () => {
+    expect(buildEventId("p-123", "commissioning")).toMatch(
+      /^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
   });
 
-  it("sanitizes unsafe characters in the discriminator", () => {
-    expect(buildEventId("p-123", "supplier report #1")).toBe(
-      "urn:tracepass:epcis:p-123:supplier-report--1",
+  it("is the v5 UUID of `<passportId>:<discriminator>` in the documented namespace", () => {
+    expect(buildEventId("p-123", "commissioning")).toBe(
+      `urn:uuid:${v5(EPCIS_ID_NAMESPACE, "p-123:commissioning")}`,
     );
+  });
+
+  it("sanitizes unsafe characters in the discriminator before hashing", () => {
+    expect(buildEventId("p-123", "supplier report #1")).toBe(
+      `urn:uuid:${v5(EPCIS_ID_NAMESPACE, "p-123:supplier-report--1")}`,
+    );
+  });
+
+  it("is deterministic, and differs per passport and discriminator", () => {
+    expect(buildEventId("p1", "sce-2")).toBe(buildEventId("p1", "sce-2"));
+    expect(buildEventId("p1", "sce-2")).not.toBe(buildEventId("p2", "sce-2"));
+    expect(buildEventId("p1", "sce-2")).not.toBe(buildEventId("p1", "sce-3"));
+  });
+
+  it("keeps the namespace fixed: the v5 of epcis.tracepass.eu in the DNS namespace", () => {
+    expect(EPCIS_ID_NAMESPACE).toBe(
+      v5("6ba7b810-9dad-11d1-80b4-00c04fd430c8", "epcis.tracepass.eu"),
+    );
+  });
+
+  it("gives the same id as the platform for the same passport and discriminator", () => {
+    // Pinned in tracepass-platform tests/epcis/identifiers.test.ts too; a copy that drifts breaks both.
+    expect(buildEventId("6650aa000000000000000001", "commissioning")).toBe(
+      "urn:uuid:b8ed7545-645e-5be0-9d5a-6b9163f2e117",
+    );
+  });
+
+  it("matches node:crypto for ids over non-ASCII and block-boundary passport ids", () => {
+    for (const passportId of [
+      "Ж",
+      "x".repeat(55),
+      "x".repeat(56),
+      "x".repeat(64),
+      "x".repeat(200),
+    ]) {
+      expect(buildEventId(passportId, "c")).toBe(
+        `urn:uuid:${v5(EPCIS_ID_NAMESPACE, `${passportId}:c`)}`,
+      );
+    }
+  });
+
+  it("builds a transformationID over `<passportId>:transformation:<discriminator>`", () => {
+    expect(buildTransformationId("p-1", "sce-0")).toBe(
+      `urn:uuid:${v5(EPCIS_ID_NAMESPACE, "p-1:transformation:sce-0")}`,
+    );
+    expect(buildTransformationId("p-1", "sce-0")).not.toBe(buildEventId("p-1", "sce-0"));
   });
 });
 
@@ -46,7 +116,7 @@ describe("buildCommissioningEvent", () => {
     expect(ev).not.toBeNull();
     expect(ev.type).toBe("ObjectEvent");
     expect(ev.action).toBe("ADD");
-    expect(ev.eventID).toBe("urn:tracepass:epcis:p-123:commissioning");
+    expect(ev.eventID).toBe(buildEventId("p-123", "commissioning"));
     expect(ev.bizStep).toBe(CBV_BIZSTEP_URI.commissioning);
     expect(ev.epcList).toEqual(["urn:epc:id:sgtin:demo"]);
     // no GLNs passed → no bizLocation, no destinationList
@@ -196,7 +266,7 @@ describe("event builders tolerate input that ignores the types", () => {
       const ev =
         buildTransformationEvent(entry, "urn:epc:id:sgtin:demo", "p-1", 3) ??
         expect.unreachable("no event built");
-      expect(ev.eventID).toBe("urn:tracepass:epcis:p-1:sce-3");
+      expect(ev.eventID).toBe(buildEventId("p-1", "sce-3"));
     }
   });
 
@@ -209,5 +279,89 @@ describe("event builders tolerate input that ignores the types", () => {
         3,
       ) ?? expect.unreachable("no event built");
     expect(ev.eventID).toBe("urn:x:1");
+  });
+});
+
+describe("buildTransformationEvent carries a transformationID", () => {
+  it("is set, per step, so an output-only event is valid EPCIS 2.0", () => {
+    const entry: SupplyChainEventInput = {
+      timestamp: "2026-07-19T10:00:00Z",
+      eventType: "smelting",
+    };
+    const a =
+      buildTransformationEvent(entry, "urn:epc:id:sgtin:demo", "p-1", 0) ??
+      expect.unreachable("no event");
+    const b =
+      buildTransformationEvent(entry, "urn:epc:id:sgtin:demo", "p-1", 1) ??
+      expect.unreachable("no event");
+    expect(a.transformationID).toBe(buildTransformationId("p-1", "sce-0"));
+    expect(b.transformationID).toBe(buildTransformationId("p-1", "sce-1"));
+    expect(a.transformationID).not.toBe(b.transformationID);
+  });
+});
+
+describe("objects an event may be about (GS1 EPCIS 2.0 JSON Schema)", () => {
+  const base = { eventTime: "2026-03-01T00:00:00.000Z", eventTimeZoneOffset: "+00:00" };
+  const qty = [{ epcClass: "https://id.gs1.org/01/09506000134352", quantity: 3 }];
+  const readPoint = { id: "https://id.gs1.org/414/9506000134376" };
+  const sensors = [{ sensorReport: [{ type: "gs1:MeasurementType-Temperature", value: 4 }] }];
+  const issues = (event: Record<string, unknown>) =>
+    validateEpcisDocument(epcisDocument([event])).issues;
+
+  it("accepts quantity-only events of every type that has a quantity list", () => {
+    expect(issues({ ...base, type: "ObjectEvent", action: "OBSERVE", quantityList: qty })).toEqual(
+      [],
+    );
+    expect(
+      issues({ ...base, type: "AggregationEvent", action: "ADD", childQuantityList: qty }),
+    ).toEqual([]);
+    expect(
+      issues({
+        ...base,
+        type: "TransformationEvent",
+        inputQuantityList: qty,
+        outputQuantityList: qty,
+      }),
+    ).toEqual([]);
+  });
+
+  it("accepts an ObjectEvent with an empty epcList, and a sensor-only ObjectEvent with a readPoint", () => {
+    expect(
+      issues({
+        ...base,
+        type: "ObjectEvent",
+        action: "OBSERVE",
+        epcList: [],
+        readPoint,
+        sensorElementList: sensors,
+      }),
+    ).toEqual([]);
+    expect(
+      issues({
+        ...base,
+        type: "ObjectEvent",
+        action: "OBSERVE",
+        readPoint,
+        sensorElementList: sensors,
+      }),
+    ).toEqual([]);
+  });
+
+  it("accepts an Aggregation DELETE with no children", () => {
+    expect(issues({ ...base, type: "AggregationEvent", action: "DELETE" })).toEqual([]);
+  });
+
+  it("still refuses an event about nothing, and an empty quantity list", () => {
+    expect(issues({ ...base, type: "ObjectEvent", action: "ADD" })).not.toEqual([]);
+    expect(issues({ ...base, type: "ObjectEvent", action: "ADD", quantityList: [] })).not.toEqual(
+      [],
+    );
+    expect(issues({ ...base, type: "AggregationEvent", action: "ADD" })).not.toEqual([]);
+  });
+
+  it("validateEpcisEvent roots issues at the given path", () => {
+    const found = validateEpcisEvent({ type: "ObjectEvent" }, "eventList[5]");
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every((i) => i.path.startsWith("eventList[5]"))).toBe(true);
   });
 });
