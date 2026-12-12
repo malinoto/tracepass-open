@@ -5,7 +5,7 @@ marked **BREAKING** and require a major or minor bump as appropriate.
 
 ---
 
-## Unreleased
+## 0.25.0 — 2026-12-12
 
 `@tracepass/dpp-epcis`: the events it builds now pass GS1's own EPCIS 2.0 checks.
 
